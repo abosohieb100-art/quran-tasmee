@@ -89,7 +89,7 @@ details .row{padding-bottom:14px}
       <label for="speed">السرعة <select id="speed"><option value="0.75">أبطأ</option><option value="1">عادية</option><option value="1.25">أسرع</option></select></label>
     </div></details>
   </div>
-  <div id="test" hidden><div class="row"><label for="eng" id="engl">محرك السمع <select id="eng"><option value="til">متخصص في التلاوة</option><option value="web">محرك Chrome</option></select></label></div><div class="row" style="margin-top:8px"><label for="lvl">دقة التصحيح <select id="lvl"><option value="easy">متسامح</option><option value="mid">متوازن</option><option value="hard">صارم</option></select></label><label for="tj" id="tjl">فحص التجويد <select id="tj"><option value="0">لا</option><option value="1">نعم</option></select></label></div></div>
+  <div id="test" hidden><div class="row"><label for="eng" id="engl">محرك السمع <select id="eng"><option value="til">متخصص في التلاوة</option><option value="web">محرك Chrome</option></select></label></div><div class="row" style="margin-top:8px"><label for="lvl">دقة التصحيح <select id="lvl"><option value="easy">متسامح</option><option value="mid">متوازن</option><option value="hard">صارم</option></select></label><label for="tj" id="tjl">فحص التجويد <select id="tj"><option value="0">لا</option><option value="1">نعم</option></select></label></div><div class="row" style="margin-top:8px"><label for="al">التنبيه عند الخطأ <select id="al"><option value="all">اهتزاز ولون أحمر</option><option value="red">لون أحمر فقط</option><option value="vib">اهتزاز فقط</option><option value="off">بدون تنبيه</option></select></label></div></div>
   <button id="inst" hidden>ثبّت «احفظ» على هاتفك</button>
   <div id="note" role="status" hidden></div>
 </section>
@@ -132,8 +132,11 @@ details .row{padding-bottom:14px}
 #seek{width:100%;height:36px;accent-color:var(--act);margin:0 0 6px}
 #hints .sc{grid-column:1/-1;display:grid;grid-template-columns:auto 1.3fr 1.1fr .9fr;gap:6px;align-items:center}
 #hints{display:grid;grid-template-columns:1.1fr 1.3fr 1.2fr 1.1fr;gap:6px;align-items:center;margin-bottom:8px;font-size:14px;color:var(--mut)}#hints button{padding:4px;color:var(--ink)}#hints [data-k]{background:var(--ambbg);border-color:light-dark(#eebf33,#8d7526)}
+#alarm{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 0 10px var(--red),inset 0 0 90px 10px var(--red)}#alarm.on{opacity:1;transition:none}
+#dock.err{background:var(--redbg)}#dock.err #say{color:var(--red);font-weight:600}
 #dock.live .pri{background:var(--red);border-color:var(--red);color:var(--bg)}
 </style>
+<div id="alarm" aria-hidden="true"></div>
 <div id="dock"><div class="wrap">
   <p id="say" aria-live="polite"></p>
   <div id="hints" role="group" aria-label="التلميح" hidden><div class="sc"><span>تلميح</span><button data-c="page">الصفحة كلها</button><button data-c="ayah">آية واحدة</button><button data-k="off">إخفاء</button></div><button data-k="w">أول كلمة</button><button data-k="alt">كلمة وكلمة</button><button data-k="half">نصف الآية</button><button data-k="all">النص كله</button></div>
@@ -5079,7 +5082,7 @@ const RECS=[['mah','ماهر المعيقلي','MaherAlMuaiqly128kbps'],['min','
 const HIDE=[[0,'كل الكلمات'],[30,'أخفِ القليل'],[60,'أخفِ الأكثر'],[100,'أخفِ الكل']];
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]), p3=n=>String(n).padStart(3,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let Q=[], S={s:114,f:1,t:6,rec:'min',mode:'learn',rep:'1',loop:'1',gap:'0',speed:'1',hide:0,lvl:'mid',eng:'til',tj:'0',rules:false,hs:'page',done:{}};
+let Q=[], S={s:114,f:1,t:6,rec:'min',mode:'learn',rep:'1',loop:'1',gap:'0',speed:'1',hide:0,lvl:'mid',eng:'til',tj:'0',al:'all',rules:false,hs:'page',done:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('tasmi.v1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('tasmi.v1',JSON.stringify(S))}catch(e){}};
 const sur=()=>Q[S.s-1], rec=()=>RECS.find(r=>r[0]===S.rec)||RECS[1];
@@ -5131,6 +5134,11 @@ function prep(w){ let s=' '+(typeof w==='string'?toks(w):w).join(' ')+' ';
   if(!pos){s=s.replace(/^ اعوذ بالله (السميع العليم )?من الشيطان الرجيم /,' ');
     if(!(S.s===1&&S.f===1))s=s.replace(/^ بسم الله الرحم[ا]?ن الرحيم /,' ')}
   return s.trim().split(' ').filter(Boolean)}
+/* تنبيه الخطأ: اهتزاز بنبضتين وإطار أحمر حول الشاشة. ملاحظات التجويد لا تنبّه لأنها قد تخطئ */
+let alT=0,alD=0;
+function alarm(){ const m=S.al; if(m==='all'||m==='vib')navigator.vibrate?.([200,90,200]);
+  if(m==='all'||m==='red'){$('alarm').classList.add('on');$('dock').classList.add('err');clearTimeout(alT);clearTimeout(alD);
+    alT=setTimeout(()=>$('alarm').classList.remove('on'),700);alD=setTimeout(()=>$('dock').classList.remove('err'),3500)}}
 const seen=new Set();        // كلمات سُمعت صحيحة في نص مؤقت ثم بدّلها المحرك
 const hits=r=>r.out.filter(x=>x[1]==='ok'||x[1]==='near').length;
 let fresh=false;             // بداية جلسة استماع: قد يضيع فيها أول المقطع
@@ -5147,7 +5155,7 @@ function commit(alts){ if(!Array.isArray(alts))alts=[alts];
     if(!e.st){e.st=st;e.h=h;if(st==='bad'||st==='miss')last=e}
     else if(st==='ok'){if(e.st==='soft'||e.st==='near')e.st='ok';else if(e.st==='bad'||e.st==='miss')e.st='fix'}}
   pos=Math.max(pos,r.end);fresh=false;seen.clear();paint();
-  if(last){navigator.vibrate?.(120);$('say').textContent=last.st==='miss'?`نسيت كلمة: ${word(last)}`:`قلت «${last.h}» والصواب: ${word(last)}`}
+  if(last){alarm();$('say').textContent=last.st==='miss'?`نسيت كلمة: ${word(last)}`:`قلت «${last.h}» والصواب: ${word(last)}`}
   if(pos>=E.length)finish()}
 const word=e=>sur().a[e.a-1][0].split(' ')[e.i];
 const el=e=>document.getElementById(`w${e.a}-${e.i}`);
@@ -5224,7 +5232,7 @@ function heard(ev){ if(ev.type==='position'){
     else if(c==='skipped_passage'){for(let j=k;j<E.length&&(j===k||!E[j].got);j++)put(E[j],E[j].saw?'hint':'miss','');msg=`تجاوزت من الآية ${ar(e.a)}: ${word(e)}`}
     else if(c==='added_word'){if(!e.st||e.st==='ok')put(e,'near','زدت كلمة عند هذا الموضع');msg=`زدت كلمة عند: ${word(e)}`}
     else{put(e,'bad','قرأتها بلفظ مختلف');msg=`راجع كلمة: ${word(e)}`}
-    if(!pr)navigator.vibrate?.(120); $('say').textContent=msg }
+    if(!pr)alarm(); $('say').textContent=msg }
   else if(ev.state==='resolved'){ if(!pr&&['bad','miss','soft'].includes(e.st))put(e,'fix','') }
   else if(ev.state==='uncertain'&&S.lvl==='hard'&&(!e.st||e.st==='ok'))put(e,'soft','');
   paint(null,Math.max(0,pos-1)) }
@@ -5346,6 +5354,7 @@ function boot(d){ Q=d; if(!RECS.some(r=>r[0]===S.rec))S.rec='min'; if(!Q[S.s-1])
   $('eng').value=S.eng;$('tj').value=S.tj;$('tjl').hidden=H||S.eng!=='til';
   $('eng').onchange=()=>{S.eng=$('eng').value;$('tjl').hidden=S.eng!=='til';save();reset();dock()};$('tj').onchange=()=>{S.tj=$('tj').value;save()};
   $('rules').setAttribute('aria-pressed',!!S.rules);$('rules').onclick=()=>{S.rules=!S.rules;save();$('rules').setAttribute('aria-pressed',S.rules);veil();$('say').textContent=S.rules?'اضغط أي كلمة تحتها خط لمعرفة حكمها: الأزرق مد، الذهبي غنة، الأحمر قلقلة.':''};
+  if(!$('al').querySelector(`[value="${S.al}"]`))S.al='all';$('al').value=S.al;$('al').onchange=()=>{S.al=$('al').value;save();alarm()};
   $('lvl').value=S.lvl;$('lvl').onchange=()=>{S.lvl=$('lvl').value;save()};
   chips();$('go').disabled=false;mode(S.mode==='test'?'test':'learn');
   $('tab-learn').onclick=()=>mode('learn');$('tab-test').onclick=()=>mode('test');
