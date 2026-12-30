@@ -5137,7 +5137,7 @@ function prep(w){ let s=' '+(typeof w==='string'?toks(w):w).join(' ')+' ';
   return s.trim().split(' ').filter(Boolean)}
 /* تنبيه الخطأ: اهتزاز بنبضتين وإطار أحمر حول الشاشة. ملاحظات التجويد لا تنبّه لأنها قد تخطئ */
 let alT=0,alD=0;
-function alarm(){ const m=S.al; if(m==='all'||m==='vib'){navigator.vibrate?.([400,100,400,100,400]);
+function alarm(soft){ const m=S.al; if(soft===true){if(m==='all'||m==='vib')navigator.vibrate?.(250);return} if(m==='all'||m==='vib'){navigator.vibrate?.([400,100,400,100,400]);
     for(const x of document.querySelectorAll('header,main')){x.classList.remove('shake');void x.offsetWidth;x.classList.add('shake')}}
   if(m==='all'||m==='red'){$('alarm').classList.add('on');$('dock').classList.add('err');clearTimeout(alT);clearTimeout(alD);
     alT=setTimeout(()=>$('alarm').classList.remove('on'),700);alD=setTimeout(()=>$('dock').classList.remove('err'),3500)}}
@@ -5227,16 +5227,21 @@ function heard(ev){ if(ev.type==='position'){
     return }
   if(ev.type!=='checker')return; const k=idx(ev.location); if(k<0)return; const e=E[k],c=ev.errorClass,pr=!!PR[c];
   const put=(e,st,why)=>{e.st=st;e.why=why};
-  if(ev.state==='suspected'){ if(ev.due&&e.st!=='miss'){put(e,'soft','لم تُسمع، ارجع إليها')} }
+  const hit=(e,m)=>{$('say').textContent=m;if(e.al)return;e.al=true;alarm()};   // تنبيه واحد لكل خطأ
+  // المحرك لا يؤكد الكلمة المنسية إلا بعد آيتين أو عند الإنهاء، لكنه يرسل due حين يتجاوزها القارئ: ننبّه عندها، وإن رجع إليها صارت «صححتها»
+  if(ev.state==='suspected'){ if(ev.due&&e.st!=='miss'&&e.st!=='hint'){ const sk=c==='skipped_passage';
+      if(sk)for(let j=k;j<E.length&&(j===k||!E[j].got);j++)put(E[j],E[j].saw?'hint':'miss','');else put(e,e.saw?'hint':'miss','');
+      hit(e,sk?`تجاوزت من الآية ${ar(e.a)}: ${word(e)}`:`نسيت كلمة: ${word(e)}`)} }
   else if(ev.state==='confirmed'){ let msg='';
     if(pr){ e.tj=[...new Set([...(e.tj||[]),PR[c]])]; if(!e.st||e.st==='ok')put(e,'near',''); msg=`راجع ${PR[c]} في: ${word(e)}` }
     else if(c==='omitted_word'){put(e,e.saw?'hint':'miss','');msg=`نسيت كلمة: ${word(e)}`}
     else if(c==='skipped_passage'){for(let j=k;j<E.length&&(j===k||!E[j].got);j++)put(E[j],E[j].saw?'hint':'miss','');msg=`تجاوزت من الآية ${ar(e.a)}: ${word(e)}`}
     else if(c==='added_word'){if(!e.st||e.st==='ok')put(e,'near','زدت كلمة عند هذا الموضع');msg=`زدت كلمة عند: ${word(e)}`}
     else{put(e,'bad','قرأتها بلفظ مختلف');msg=`راجع كلمة: ${word(e)}`}
-    if(!pr)alarm(); $('say').textContent=msg }
-  else if(ev.state==='resolved'){ if(!pr&&['bad','miss','soft'].includes(e.st))put(e,'fix','') }
-  else if(ev.state==='uncertain'&&S.lvl==='hard'&&(!e.st||e.st==='ok'))put(e,'soft','');
+    if(pr)$('say').textContent=msg;else hit(e,msg) }
+  else if(ev.state==='resolved'){ if(!pr&&['bad','miss','soft'].includes(e.st))put(e,'fix','');if(!pr)e.al=false }
+  else if(ev.state==='uncertain'&&on&&S.lvl==='hard'&&(!e.st||e.st==='ok')){put(e,'soft','');if(!pr)hit(e,`تأكد من كلمة: ${word(e)}`)}
+  else if(ev.state==='uncertain'&&on&&S.lvl==='mid'&&!pr&&!e.al&&(!e.st||e.st==='ok')){e.al=true;$('say').textContent=`تأكد من كلمة: ${word(e)}`;alarm(true)}   // ثقة منخفضة: نبضة واحدة بلا لون
   paint(null,Math.max(0,pos-1)) }
 let peak=-90,lowN=0;
 function level(db){ peak=Math.max(db,peak-.6); lowN=peak<-48?lowN+1:0; const l=$('lev');
