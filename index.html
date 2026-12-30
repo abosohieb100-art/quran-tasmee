@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حفظ وتسميع القرآن</title>
-<meta name="claude:search" content="تطبيق لحفظ القرآن الكريم وتسميعه: المصحف كاملًا بالرسم العثماني، تلاوة آية بآية بأصوات أربعة قراء مع التكرار ووقت للترديد، وإخفاء تدريجي للكلمات، وقائمة منسدلة بالسور، وتسميع صوتي بالميكروفون مع تصحيح الكلمات وتقرير بالأخطاء. ألوان مبهجة: أزرق وأصفر ومرجاني وبنفسجي. Quran memorization and recitation checker, hifz app, tasmee.">
+<meta name="claude:search" content="تطبيق لحفظ القرآن الكريم وتسميعه: المصحف كاملًا بالرسم العثماني، تلاوة آية بآية بأصوات ثمانية قراء منهم أربعة بالحدر مع التكرار ووقت للترديد، وإخفاء تدريجي للكلمات، وقائمة منسدلة بالسور، وتسميع صوتي بالميكروفون مع تصحيح الكلمات وتقرير بالأخطاء. ألوان مبهجة: أزرق وأصفر ومرجاني وبنفسجي. Quran memorization and recitation checker, hifz app, tasmee.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap">
 <style>
 /* أزرق مشرق وأصفر شمسي ومرجاني وبنفسجي على صفحة بيضاء، والأحمر للخطأ فقط */
@@ -47,12 +47,13 @@ header::before{content:"";position:absolute;inset:0 0 auto;height:36px;backgroun
 #bar{padding-block:14px;display:grid;gap:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.recs small{display:block;font-size:13px;line-height:1.3;color:var(--mut);pointer-events:none}#recs p{margin:0 0 6px;font-size:14px;color:var(--mut)}#recs .recs+p{margin-top:10px}
 .recs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .recs button,.hide button{padding:6px 4px;font-size:14px}
-#recs button:nth-child(1),#hide button:nth-child(2){background:light-dark(#fff3c4,#453b17);border-color:light-dark(#eebf33,#8d7526)}
-#recs button:nth-child(2),#hide button:nth-child(1){background:light-dark(#dcebff,#1a3763);border-color:light-dark(#86b6f5,#3f6fb5)}
-#recs button:nth-child(3),#hide button:nth-child(3){background:light-dark(#ffe4db,#4d2c27);border-color:light-dark(#ffae98,#95564a)}
-#recs button:nth-child(4),#hide button:nth-child(4){background:light-dark(#ece4ff,#33295a);border-color:light-dark(#bfa9f5,#6a58ad)}
+.recs button:nth-child(1),#hide button:nth-child(2){background:light-dark(#fff3c4,#453b17);border-color:light-dark(#eebf33,#8d7526)}
+.recs button:nth-child(2),#hide button:nth-child(1){background:light-dark(#dcebff,#1a3763);border-color:light-dark(#86b6f5,#3f6fb5)}
+.recs button:nth-child(3),#hide button:nth-child(3){background:light-dark(#ffe4db,#4d2c27);border-color:light-dark(#ffae98,#95564a)}
+.recs button:nth-child(4),#hide button:nth-child(4){background:light-dark(#ece4ff,#33295a);border-color:light-dark(#bfa9f5,#6a58ad)}
 #recs [aria-pressed=true],#hide [aria-pressed=true]{border:3px solid var(--ink)!important;font-weight:600}
 [aria-pressed=true]{background:var(--soft);border:2px solid var(--act);font-weight:600}
 .hide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -70,7 +71,7 @@ details .row{padding-bottom:14px}
   <label class="pick" for="surah"><span>اختر السورة</span><select id="surah"></select></label>
   <div class="row">
     <label for="from">من <select id="from"></select></label><label for="to">إلى <select id="to"></select></label></div>
-  <div class="recs" id="recs" role="group" aria-label="القارئ"></div>
+  <div id="recs" role="group" aria-label="القارئ"></div>
   <div id="learn">
     <div class="hide" id="hide" role="group" aria-label="إخفاء الكلمات للحفظ"></div>
     <button id="rules" aria-pressed="false" style="width:100%;margin-top:8px">أحكام التجويد على الكلمات</button>
@@ -120,6 +121,7 @@ details .row{padding-bottom:14px}
 #say{margin:0 0 8px;font-size:15px;min-height:1.6em;max-height:3.2em;overflow:hidden}
 #lev{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:8px}#lev div{flex:1;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}#levb{display:block;height:100%;width:100%;background:var(--act);transform-origin:right;transform:scaleX(0)}#lev.low #levb{background:var(--amb)}#lev.hot #levb{background:var(--red)}
 .w.t2{text-decoration:underline 3px var(--act)}.w.tn{text-decoration:underline 3px var(--gold)}.w.tq{text-decoration:underline 3px var(--red)}.w.t2,.w.tn,.w.tq{text-underline-offset:.55em;cursor:pointer}
+#seek{width:100%;height:36px;accent-color:var(--act);margin:0 0 6px}
 #hints .sc{grid-column:1/-1;display:grid;grid-template-columns:auto 1.3fr 1.1fr .9fr;gap:6px;align-items:center}
 #hints{display:grid;grid-template-columns:1.1fr 1.3fr 1.2fr 1.1fr;gap:6px;align-items:center;margin-bottom:8px;font-size:14px;color:var(--mut)}#hints button{padding:4px;color:var(--ink)}#hints [data-k]{background:var(--ambbg);border-color:light-dark(#eebf33,#8d7526)}
 #dock.live .pri{background:var(--red);border-color:var(--red);color:var(--bg)}
@@ -128,6 +130,7 @@ details .row{padding-bottom:14px}
   <p id="say" aria-live="polite"></p>
   <div id="hints" role="group" aria-label="التلميح" hidden><div class="sc"><span>تلميح</span><button data-c="page">الصفحة كلها</button><button data-c="ayah">آية واحدة</button><button data-k="off">إخفاء</button></div><button data-k="w">أول كلمة</button><button data-k="alt">كلمة وكلمة</button><button data-k="half">نصف الآية</button><button data-k="all">النص كله</button></div>
   <div id="lev" hidden><span id="levt">الصوت</span><div><i id="levb"></i></div></div>
+  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="موضع التلاوة" hidden>
   <div class="row"><button class="pri" id="go" disabled>تشغيل</button><button id="b3" hidden></button></div>
 </div></div>
 <audio id="au" preload="auto"></audio>
@@ -5063,7 +5066,8 @@ onnxruntime-web/dist/ort.all.bundle.min.mjs:
 <script>
 {
 const $=i=>document.getElementById(i), H=!!window.claude;
-const RECS=[['juh','عبد الله الجهني','Abdullaah_3awwaad_Al-Juhaynee_128kbps'],['min','محمد صديق المنشاوي','Minshawy_Murattal_128kbps'],['ban','محمود علي البنا','mahmoud_ali_al_banna_32kbps'],['jab','علي جابر','Ali_Jaber_64kbps']];
+const RECS=[['juh','عبد الله الجهني','Abdullaah_3awwaad_Al-Juhaynee_128kbps'],['min','محمد صديق المنشاوي','Minshawy_Murattal_128kbps'],['ban','محمود علي البنا','mahmoud_ali_al_banna_32kbps'],['jab','علي جابر','Ali_Jaber_64kbps'],['shu','سعود الشريم','Saood_ash-Shuraym_64kbps',1],['sud','عبد الرحمن السديس','Abdurrahmaan_As-Sudais_64kbps',1],
+  ['dib','أحمد ديبان','',1,'https://archive.org/download/Z02_20190528/'],['alw','ماهر علوان','',1,'https://archive.org/download/002_202fffffffffffffffffff10418fffff/']];   // الأخيران: ملف واحد لكل سورة;
 const HIDE=[[0,'كل الكلمات'],[30,'أخفِ القليل'],[60,'أخفِ الأكثر'],[100,'أخفِ الكل']];
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]), p3=n=>String(n).padStart(3,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -5071,7 +5075,8 @@ let Q=[], S={s:114,f:1,t:6,rec:'min',mode:'learn',rep:'1',loop:'1',gap:'0',speed
 try{Object.assign(S,JSON.parse(localStorage.getItem('tasmi.v1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('tasmi.v1',JSON.stringify(S))}catch(e){}};
 const sur=()=>Q[S.s-1], rec=()=>RECS.find(r=>r[0]===S.rec)||RECS[1];
-const url=(s,a)=>`https://everyayah.com/data/${rec()[2]}/${p3(s)}${p3(a)}.mp3`;
+const url=(s,a)=>`https://everyayah.com/data/${rec()[2]||'Saood_ash-Shuraym_64kbps'}/${p3(s)}${p3(a)}.mp3`; // آية مفردة لمن له سورة كاملة فقط: بصوت الشريم
+const mmss=t=>isFinite(t)?ar(Math.floor(t/60))+':'+ar(String(Math.floor(t%60)).padStart(2,'0')):'';
 const note=h=>{$('note').innerHTML=h||'';$('note').hidden=!h};
 
 /* ---------- المطابقة والتصحيح ---------- */
@@ -5272,8 +5277,15 @@ function reset(){halt();stop();build();$('result').hidden=true;$('say').textCont
 /* ---------- التلاوة ---------- */
 const au=$('au'),pre=new Audio();let P=null,timer=0;
 function play(a,one){ if(on)halt();clearTimeout(timer);note();
+  const b=rec()[4];
+  if(b&&!one){P={full:true,l:1,a:S.f};if(S.f>1||S.t<sur().a.length)note(`تلاوة ${rec()[1]} تُشغَّل للسورة كاملة. لسماع الآيات المحددة فقط اختر قارئًا آخر.`);return step()}
+  if(b)note(`تلاوة ${rec()[1]} متاحة للسورة كاملة فقط، فهذه الآية بصوت سعود الشريم.`);
   P={a,one,r:1,l:1,bas:!one&&a===1&&S.s!==1&&S.s!==9};step()}
-function step(){ if(!P)return;const s=P.bas?1:S.s,a=P.bas?1:P.a;P.wait=false;au.src=url(s,a);au.playbackRate=+S.speed;
+function step(){ if(!P)return;
+  if(P.full){const me=P;au.src=rec()[4]+p3(S.s)+'.mp3';au.playbackRate=+S.speed;$('say').textContent='جارٍ التحميل…';au.play().catch(e=>{if(P===me&&e.name==='NotAllowedError')stop()});
+    if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:'سورة '+sur().n,artist:rec()[1]})}catch(e){}
+    return dock()}
+const s=P.bas?1:S.s,a=P.bas?1:P.a;P.wait=false;au.src=url(s,a);au.playbackRate=+S.speed;
   document.querySelectorAll('.v.on').forEach(x=>x.classList.remove('on'));
   if(!P.bas){const v=$('v'+P.a);v?.classList.add('on');near(v)}
   $('say').textContent=P.bas?'البسملة':`الآية ${ar(P.a)}${+S.rep>1&&!P.one?`، التكرار ${ar(P.r)} من ${ar(S.rep)}`:''}`;
@@ -5281,13 +5293,15 @@ function step(){ if(!P)return;const s=P.bas?1:S.s,a=P.bas?1:P.a;P.wait=false;au.
   if(P.a<S.t){pre.preload='auto';pre.src=url(S.s,P.a+1)}
   if('mediaSession'in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:'سورة '+sur().n,artist:rec()[1]})}catch(e){}
   dock()}
-au.onended=()=>{ if(!P)return;if(P.bas){P.bas=false;return step()}if(P.one)return stop();
+au.ontimeupdate=()=>{if(P?.full){$('say').textContent=`سورة ${sur().n} كاملة: ${mmss(au.currentTime)} من ${mmss(au.duration)}`;if(document.activeElement!==$('seek')&&au.duration)$('seek').value=au.currentTime/au.duration*1000}};
+au.onended=()=>{ if(!P)return;if(P.full)return ++P.l<=+S.loop?step():stop();if(P.bas){P.bas=false;return step()}if(P.one)return stop();
   const g=+S.gap*au.duration/(+S.speed)*1000||0;
   if(P.r<+S.rep)P.r++;else{P.r=1;if(P.a<S.t)P.a++;else if(P.l<+S.loop){P.l++;P.a=S.f}else P.end=true}
   if(g){P.wait=true;$('say').textContent='ردّد الآية الآن…'}
   timer=setTimeout(()=>{if(P)P.end?stop():step()},g)};
-au.onerror=()=>{if(!P)return;const u=au.src,a=P.a;stop();
-  note(H?`التلاوة لا تعمل داخل هذه المعاينة. <a href="${esc(u)}" target="_blank" rel="noopener">افتح تلاوة الآية ${ar(a)} بصوت ${rec()[1]}</a>، أو استعمل نسخة الموقع حيث تعمل التلاوة كاملة.`:'تعذّر تحميل التلاوة. تحقق من الاتصال بالإنترنت، أو جرّب قارئًا آخر، ثم اضغط «تشغيل».')};
+au.onerror=()=>{if(!P)return;if(P.full&&!P.again&&!H){P.again=true;const me=P;$('say').textContent='الخادم بطيء، أحاول مرة أخرى…';timer=setTimeout(()=>{if(P===me)step()},1500);return}
+  const u=au.src,a=P.a,f=P.full;stop();
+  note(H?`التلاوة لا تعمل داخل هذه المعاينة. <a href="${esc(u)}" target="_blank" rel="noopener">افتح تلاوة ${f?'السورة':'الآية '+ar(a)} بصوت ${rec()[1]}</a>، أو استعمل نسخة الموقع حيث تعمل التلاوة كاملة.`:'تعذّر تحميل التلاوة. تحقق من الاتصال بالإنترنت، أو جرّب قارئًا آخر، ثم اضغط «تشغيل».')};
 function stop(){clearTimeout(timer);P=null;au.pause();document.querySelectorAll('.v.on').forEach(x=>x.classList.remove('on'));$('say').textContent='';dock()}
 
 /* ---------- العرض ---------- */
@@ -5298,20 +5312,21 @@ function page(){ const s=sur();$('name').textContent='سورة '+s.n;$('meta').t
   let h=S.f===1&&S.s!==1&&S.s!==9?`<p id="bas">${Q[0].a[0][0]}</p>`:'';
   let n=0;h+='<div class="part">';
   for(let a=S.f;a<=S.t;a++){if(n>110){h+='</div><div class="part">';n=0}n+=s.a[a-1][1].split(' ').length;h+=`<span class="v" id="v${a}">${s.a[a-1][0].split(' ').map((w,i)=>`<span class="w" id="w${a}-${i}">${w}</span>`).join(' ')} <span class="n" role="button" tabindex="0" data-a="${a}" aria-label="تشغيل الآية ${a}">\u06dd${ar(a)}</span></span> `}h+='</div>';
-  $('page').innerHTML=h+'<p class="src">النص برواية حفص عن عاصم بخط أميري قرآن، من بيانات خالد حسني وTanzil. التلاوات من everyayah.com. محرك السمع المتخصص: Tilawa، برخصة MIT. ملاحظات التجويد آلية وقد تخطئ، فاعرض حفظك على شيخ متقن.</p>';
+  $('page').innerHTML=h+'<p class="src">النص برواية حفص عن عاصم بخط أميري قرآن، من بيانات خالد حسني وTanzil. التلاوات من everyayah.com وarchive.org. محرك السمع المتخصص: Tilawa، برخصة MIT. ملاحظات التجويد آلية وقد تخطئ، فاعرض حفظك على شيخ متقن.</p>';
   build();if(S.mode==='test')paint();else veil();marks()}
 const RL={2:'مد منفصل',3:'مد متصل',4:'مد لازم (٦ حركات)',5:'مد عارض للسكون عند الوقف',6:'مد لين عند الوقف',7:'مد متصل موقوف عليه',g:'غنة بمقدار حركتين',i:'إخفاء أو إقلاب مع الغنة',q:'قلقلة صغرى',Q:'قلقلة كبرى عند الوقف'};
 const ruleOf=(a,i)=>(sur().a[a-1][2]||'').split(' ')[i]||'-';
 function veil(){document.querySelectorAll('.w').forEach(w=>{const[a,i]=w.id.slice(1).split('-').map(Number);w.className='w'+(rnd(a,i+1)<S.hide||S.hide==100?' x':S.rules?tcls(ruleOf(a,i)):'')})}
 const tcls=c=>/[qQ]/.test(c)?' tq':/[gi]/.test(c)?' tn':/[2-7]/.test(c)?' t2':'';
 function marks(){const d=S.done[S.s]||{};document.querySelectorAll('.n').forEach(n=>n.classList.toggle('good',d[n.dataset.a]===1))}
-function dock(){ const t=S.mode==='test';$('dock').classList.toggle('live',on);
+function dock(){ $('seek').hidden=!P?.full; const t=S.mode==='test';$('dock').classList.toggle('live',on);
   $('go').textContent=t?(on?'إنهاء والتصحيح':pos&&pos<E.length?'أكمل التسميع الصوتي':'ابدأ التسميع الصوتي'):(P?'إيقاف':'تشغيل');
   $('hints').hidden=!t||pos>=E.length;$('b3').hidden=!t||on||!pos;$('b3').textContent='من جديد'}
 function mode(m){halt();stop();S.mode=m;save();$('tab-learn').setAttribute('aria-selected',m==='learn');$('tab-test').setAttribute('aria-selected',m==='test');
   $('learn').hidden=m==='test';$('test').hidden=m!=='test';$('result').hidden=true;note();page();dock()}
 function goTo(s,f,t){S.s=s;S.f=f||1;S.t=t||Q[s-1].a.length;save();mode(S.mode);scrollTo(0,0)}
-function chips(){ $('recs').innerHTML=RECS.map(r=>`<button data-r="${r[0]}" aria-pressed="${r[0]===S.rec}">${r[1]}</button>`).join('');
+function chips(){ const g=h=>`<div class="recs">${RECS.filter(r=>!!r[3]===h).map(r=>`<button data-r="${r[0]}" aria-pressed="${r[0]===S.rec}">${r[1]}${r[4]?'<small>سورة كاملة</small>':''}</button>`).join('')}</div>`;
+  $('recs').innerHTML=`<p>تلاوة مرتلة</p>${g(false)}<p>تلاوة سريعة (حدر)</p>${g(true)}`;
   $('hide').innerHTML=HIDE.map(h=>`<button data-h="${h[0]}" aria-pressed="${h[0]==S.hide}">${h[1]}</button>`).join('')}
 function names(){ $('surah').innerHTML=Q.map(s=>{const k=Object.values(S.done[s.i]||{}).filter(Boolean).length;return`<option value="${s.i}">${ar(s.i)}. سورة ${s.n}${k?` (أتقنت ${ar(k)} من ${ar(s.a.length)})`:''}</option>`}).join('');$('surah').value=S.s}
 
@@ -5326,12 +5341,13 @@ function boot(d){ Q=d; if(!Q[S.s-1])S.s=114; const L=sur().a.length; if(!(S.f>=1
   $('tab-learn').onclick=()=>mode('learn');$('tab-test').onclick=()=>mode('test');
   $('prev').onclick=()=>goTo(S.s-1);$('next').onclick=()=>goTo(S.s+1);
   $('from').onchange=()=>{const f=+$('from').value;goTo(S.s,f,Math.max(f,S.t))};$('to').onchange=()=>{const t=+$('to').value;goTo(S.s,Math.min(S.f,t),t)};
-  $('recs').onclick=e=>{const r=e.target.dataset.r;if(!r)return;S.rec=r;save();chips();if(P)step()};
+  $('recs').onclick=e=>{const r=e.target.closest('[data-r]')?.dataset.r;if(!r)return;const w=P,a=w&&!w.full?w.a:S.f;S.rec=r;save();chips();note();if(w){stop();play(a)}};
   $('hide').onclick=e=>{const h=e.target.dataset.h;if(h==null)return;S.hide=+h;save();chips();veil()};
+  $('seek').onchange=()=>{if(P?.full&&au.duration)au.currentTime=$('seek').value/1000*au.duration;$('seek').blur()};
   $('go').onclick=()=>{if(S.mode==='test')on?finish():startTest();else P?stop():play(S.f)};
   $('hints').onclick=e=>{const{k,c}=e.target.dataset;if(c){S.hs=c;save();scope()}if(k)hint(k)};scope();
   $('b3').onclick=()=>{reset();dock()};
-  $('page').onclick=e=>{const n=e.target.closest('.n');if(n)return S.mode==='learn'?play(+n.dataset.a):play(+n.dataset.a,true);
+  $('page').onclick=e=>{const n=e.target.closest('.n');if(n)return S.mode==='learn'&&!rec()[4]?play(+n.dataset.a):play(+n.dataset.a,true);
     if(S.mode==='learn'&&e.target.matches('.t2,.tn,.tq')){const[a,i]=e.target.id.slice(1).split('-').map(Number);$('say').textContent=`${e.target.textContent}: ${[...ruleOf(a,i)].map(c=>RL[c]).join('، ')}`;return}
     if(S.mode==='learn'&&e.target.matches('.w.x')){const w=e.target;w.classList.add('peek');setTimeout(()=>w.classList.remove('peek'),1800)}};
   $('page').onkeydown=e=>{if(e.target.matches('.n')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click()}};
