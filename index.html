@@ -89,7 +89,7 @@ details .row{padding-bottom:14px}
       <label for="speed">السرعة <select id="speed"><option value="0.75">أبطأ</option><option value="1">عادية</option><option value="1.25">أسرع</option></select></label>
     </div></details>
   </div>
-  <div id="test" hidden><div class="row"><label for="eng" id="engl">محرك السمع <select id="eng"><option value="til">متخصص في التلاوة</option><option value="web">محرك Chrome</option></select></label></div><div class="row" style="margin-top:8px"><label for="lvl">دقة التصحيح <select id="lvl"><option value="easy">متسامح</option><option value="mid">متوازن</option><option value="hard">صارم</option></select></label><label for="tj" id="tjl">فحص التجويد <select id="tj"><option value="0">لا</option><option value="1">نعم</option></select></label></div><div class="row" style="margin-top:8px"><label for="al">التنبيه عند الخطأ <select id="al"><option value="all">اهتزاز ولون أحمر</option><option value="red">لون أحمر فقط</option><option value="vib">اهتزاز فقط</option><option value="off">بدون تنبيه</option></select></label></div></div>
+  <div id="test" hidden><div class="row"><label for="eng" id="engl">محرك السمع <select id="eng"><option value="til">متخصص في التلاوة</option><option value="web">محرك Chrome</option></select></label></div><div class="row" style="margin-top:8px"><label for="lvl">دقة التصحيح <select id="lvl"><option value="easy">متسامح</option><option value="mid">متوازن</option><option value="hard">صارم</option></select></label><label for="tj" id="tjl">فحص التجويد <select id="tj"><option value="0">لا</option><option value="1">نعم</option></select></label></div><div class="row" style="margin-top:8px"><label for="al">التنبيه عند الخطأ <select id="al"><option value="all">اهتزاز ولون أحمر</option><option value="red">لون أحمر فقط</option><option value="vib">اهتزاز فقط</option><option value="off">بدون تنبيه</option></select></label><button id="alt">جرّب</button></div></div>
   <button id="inst" hidden>ثبّت «احفظ» على هاتفك</button>
   <div id="note" role="status" hidden></div>
 </section>
@@ -132,6 +132,7 @@ details .row{padding-bottom:14px}
 #seek{width:100%;height:36px;accent-color:var(--act);margin:0 0 6px}
 #hints .sc{grid-column:1/-1;display:grid;grid-template-columns:auto 1.3fr 1.1fr .9fr;gap:6px;align-items:center}
 #hints{display:grid;grid-template-columns:1.1fr 1.3fr 1.2fr 1.1fr;gap:6px;align-items:center;margin-bottom:8px;font-size:14px;color:var(--mut)}#hints button{padding:4px;color:var(--ink)}#hints [data-k]{background:var(--ambbg);border-color:light-dark(#eebf33,#8d7526)}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}.shake{animation:shake .45s}
 #alarm{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 0 10px var(--red),inset 0 0 90px 10px var(--red)}#alarm.on{opacity:1;transition:none}
 #dock.err{background:var(--redbg)}#dock.err #say{color:var(--red);font-weight:600}
 #dock.live .pri{background:var(--red);border-color:var(--red);color:var(--bg)}
@@ -5136,7 +5137,8 @@ function prep(w){ let s=' '+(typeof w==='string'?toks(w):w).join(' ')+' ';
   return s.trim().split(' ').filter(Boolean)}
 /* تنبيه الخطأ: اهتزاز بنبضتين وإطار أحمر حول الشاشة. ملاحظات التجويد لا تنبّه لأنها قد تخطئ */
 let alT=0,alD=0;
-function alarm(){ const m=S.al; if(m==='all'||m==='vib')navigator.vibrate?.([200,90,200]);
+function alarm(){ const m=S.al; if(m==='all'||m==='vib'){navigator.vibrate?.([400,100,400,100,400]);
+    for(const x of document.querySelectorAll('header,main')){x.classList.remove('shake');void x.offsetWidth;x.classList.add('shake')}}
   if(m==='all'||m==='red'){$('alarm').classList.add('on');$('dock').classList.add('err');clearTimeout(alT);clearTimeout(alD);
     alT=setTimeout(()=>$('alarm').classList.remove('on'),700);alD=setTimeout(()=>$('dock').classList.remove('err'),3500)}}
 const seen=new Set();        // كلمات سُمعت صحيحة في نص مؤقت ثم بدّلها المحرك
@@ -5354,7 +5356,7 @@ function boot(d){ Q=d; if(!RECS.some(r=>r[0]===S.rec))S.rec='min'; if(!Q[S.s-1])
   $('eng').value=S.eng;$('tj').value=S.tj;$('tjl').hidden=H||S.eng!=='til';
   $('eng').onchange=()=>{S.eng=$('eng').value;$('tjl').hidden=S.eng!=='til';save();reset();dock()};$('tj').onchange=()=>{S.tj=$('tj').value;save()};
   $('rules').setAttribute('aria-pressed',!!S.rules);$('rules').onclick=()=>{S.rules=!S.rules;save();$('rules').setAttribute('aria-pressed',S.rules);veil();$('say').textContent=S.rules?'اضغط أي كلمة تحتها خط لمعرفة حكمها: الأزرق مد، الذهبي غنة، الأحمر قلقلة.':''};
-  if(!$('al').querySelector(`[value="${S.al}"]`))S.al='all';$('al').value=S.al;$('al').onchange=()=>{S.al=$('al').value;save();alarm()};
+  if(!$('al').querySelector(`[value="${S.al}"]`))S.al='all';$('al').value=S.al;$('al').onchange=()=>{S.al=$('al').value;save();alarm()};$('alt').onclick=alarm;
   $('lvl').value=S.lvl;$('lvl').onchange=()=>{S.lvl=$('lvl').value;save()};
   chips();$('go').disabled=false;mode(S.mode==='test'?'test':'learn');
   $('tab-learn').onclick=()=>mode('learn');$('tab-test').onclick=()=>mode('test');
