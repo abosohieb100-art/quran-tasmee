@@ -5137,7 +5137,7 @@ function prep(w){ let s=' '+(typeof w==='string'?toks(w):w).join(' ')+' ';
   return s.trim().split(' ').filter(Boolean)}
 /* تنبيه الخطأ: اهتزاز بنبضتين وإطار أحمر حول الشاشة. ملاحظات التجويد لا تنبّه لأنها قد تخطئ */
 let alT=0,alD=0;
-function alarm(soft){ const m=S.al; if(soft===true){if(m==='all'||m==='vib')navigator.vibrate?.(250);return} if(m==='all'||m==='vib'){navigator.vibrate?.([400,100,400,100,400]);
+function alarm(){ const m=S.al; if(m==='all'||m==='vib'){navigator.vibrate?.([400,100,400,100,400]);
     for(const x of document.querySelectorAll('header,main')){x.classList.remove('shake');void x.offsetWidth;x.classList.add('shake')}}
   if(m==='all'||m==='red'){$('alarm').classList.add('on');$('dock').classList.add('err');clearTimeout(alT);clearTimeout(alD);
     alT=setTimeout(()=>$('alarm').classList.remove('on'),700);alD=setTimeout(()=>$('dock').classList.remove('err'),3500)}}
@@ -5221,17 +5221,16 @@ const idx=w=>w.surah===S.s?at.get(w.ayah*1000+w.word-1)??-1:-1;
 function heard(ev){ if(ev.type==='position'){
     if(ev.state!=='locked'||!ev.observed[0])return; const o=ev.observed[0],k=idx(o.word); if(k<0)return;
     const from=o.span?idx(o.span.start):k;
-    for(let j=Math.max(0,from<0?k:from);j<=k;j++)E[j].got=true;
+    const back=k<pos-2;for(let j=Math.max(0,from<0?k:from);j<=k;j++){E[j].got=true;if(back&&E[j].st==='miss'){E[j].st='fix';E[j].al=false}}   // رجع فقرأ ما نسيه
+    if(back)paint(null,k);
     if(k+1>pos){ for(let j=pos;j<=k;j++)if(!E[j].st)E[j].st='ok'; pos=k+1; paint(null,k) }
     clearTimeout(endT); if(pos>=E.length)endT=setTimeout(()=>on&&finish(),2200);
     return }
   if(ev.type!=='checker')return; const k=idx(ev.location); if(k<0)return; const e=E[k],c=ev.errorClass,pr=!!PR[c];
   const put=(e,st,why)=>{e.st=st;e.why=why};
   const hit=(e,m)=>{$('say').textContent=m;if(e.al)return;e.al=true;alarm()};   // تنبيه واحد لكل خطأ
-  // المحرك لا يؤكد الكلمة المنسية إلا بعد آيتين أو عند الإنهاء، لكنه يرسل due حين يتجاوزها القارئ: ننبّه عندها، وإن رجع إليها صارت «صححتها»
-  if(ev.state==='suspected'){ if(ev.due&&e.st!=='miss'&&e.st!=='hint'){ const sk=c==='skipped_passage';
-      if(sk)for(let j=k;j<E.length&&(j===k||!E[j].got);j++)put(E[j],E[j].saw?'hint':'miss','');else put(e,e.saw?'hint':'miss','');
-      hit(e,sk?`تجاوزت من الآية ${ar(e.a)}: ${word(e)}`:`نسيت كلمة: ${word(e)}`)} }
+  // confirmOmission يؤكد الكلمة المنسية بعد كلمتين وبعد موافقة المدقق الصوتي الثاني؛ وقبلها تلوين صامت يزول إن رُفض الاشتباه
+  if(ev.state==='suspected'){ if(ev.due&&(!e.st||e.st==='ok')){put(e,'soft','لم تُسمع، ارجع إليها');e.owe=ev.id} }
   else if(ev.state==='confirmed'){ let msg='';
     if(pr){ e.tj=[...new Set([...(e.tj||[]),PR[c]])]; if(!e.st||e.st==='ok')put(e,'near',''); msg=`راجع ${PR[c]} في: ${word(e)}` }
     else if(c==='omitted_word'){put(e,e.saw?'hint':'miss','');msg=`نسيت كلمة: ${word(e)}`}
@@ -5240,8 +5239,8 @@ function heard(ev){ if(ev.type==='position'){
     else{put(e,'bad','قرأتها بلفظ مختلف');msg=`راجع كلمة: ${word(e)}`}
     if(pr)$('say').textContent=msg;else hit(e,msg) }
   else if(ev.state==='resolved'){ if(!pr&&['bad','miss','soft'].includes(e.st))put(e,'fix','');if(!pr)e.al=false }
-  else if(ev.state==='uncertain'&&on&&S.lvl==='hard'&&(!e.st||e.st==='ok')){put(e,'soft','');if(!pr)hit(e,`تأكد من كلمة: ${word(e)}`)}
-  else if(ev.state==='uncertain'&&on&&S.lvl==='mid'&&!pr&&!e.al&&(!e.st||e.st==='ok')){e.al=true;$('say').textContent=`تأكد من كلمة: ${word(e)}`;alarm(true)}   // ثقة منخفضة: نبضة واحدة بلا لون
+  else if(ev.state==='uncertain'){ if(e.owe===ev.id&&e.st==='soft'){put(e,'ok','');e.owe=0}
+    if(on&&S.lvl==='hard'&&(!e.st||e.st==='ok')){put(e,'soft','');if(!pr)hit(e,`تأكد من كلمة: ${word(e)}`)} }
   paint(null,Math.max(0,pos-1)) }
 let peak=-90,lowN=0;
 function level(db){ peak=Math.max(db,peak-.6); lowN=peak<-48?lowN+1:0; const l=$('lev');
@@ -5255,7 +5254,7 @@ async function startSpecial(){ const me=++run;
     $('go').disabled=false;return dock() }
   let prep; try{prep=TW.mic()}catch(e){return noMic(e.reason==='denied'?'not-allowed':'audio-capture')}
   const st=E[Math.min(pos,E.length-1)]; at=new Map(E.map((e,k)=>[e.a*1000+e.i,k])); on=true;peak=-90;lowN=0;
-  const z=ses=TW.startMemorization({surah:S.s,fromAyah:st.a,toAyah:S.t},{confirm:{after:'next-word'},minConfidence:{easy:.75,mid:.6,hard:.5}[S.lvl],pronunciation:S.tj==='1'});
+  const z=ses=TW.startMemorization({surah:S.s,fromAyah:st.a,toAyah:S.t},{confirm:{after:'next-word'},minConfidence:{easy:.75,mid:.6,hard:.5}[S.lvl],confirmOmission:{afterWords:2},pronunciation:S.tj==='1'||(S.lvl==='easy'?false:{classes:['short_vowel','long_vowel']})});
   z.subscribe(ev=>{if(ses===z)try{heard(ev)}catch(e){console.error(e)}});
   $('say').textContent='أستمع إليك… ابدأ التلاوة';$('lev').hidden=false;paint();dock();
   navigator.wakeLock?.request('screen').then(w=>{if(on)wake=w;else w.release()}).catch(()=>{});
@@ -5273,7 +5272,7 @@ async function finish(){ if(special()&&on){await endSpecial();ses=null}
   const by={};R.forEach(e=>(by[e.a]=by[e.a]||[]).push(e));const d=S.done[S.s]=S.done[S.s]||{};
   for(const a in by)if(by[a].length===sur().a[a-1][1].split(' ').length)d[a]=by[a].every(e=>!e.saw&&(e.st==='ok'||e.st==='fix'))?1:0;
   save();const bad=[...new Set(R.filter(e=>!['ok','fix'].includes(e.st)).map(e=>e.a))];
-  const why={bad:e=>e.h?`قرأتها «${esc(e.h)}»`:e.why,miss:()=>'كلمة منسية',near:e=>e.tj?`ملاحظة تجويد للتأكد: ${e.tj.join('، ')}`:e.why||`سُمعت «${esc(e.h)}»، راجع نطقها`,soft:e=>e.why||'لم تُسمع بوضوح، للتأكد فقط'};
+  const why={bad:e=>e.h?`قرأتها «${esc(e.h)}»`:e.why,miss:()=>'كلمة منسية',near:e=>e.tj?`راجع للتأكد: ${e.tj.join('، ')}`:e.why||`سُمعت «${esc(e.h)}»، راجع نطقها`,soft:e=>e.why||'لم تُسمع بوضوح، للتأكد فقط'};
   $('result').innerHTML=`<div class="big">${ar(Math.round(good/R.length*100))}٪</div><h2>${err.length?`${ar(err.length)} من ${ar(R.length)} كلمة تحتاج إلى مراجعة`:hinted?'لا أخطاء، مع الاستعانة بالتلميح':'أحسنت، بلا أخطاء'}</h2>
   <div>نسيت ${ar(c('miss'))}، أخطأت ${ar(c('bad'))}، للتأكد ${ar(c('near')+c('soft'))}، صححت بنفسك ${ar(c('fix'))}، كلمات بالتلميح ${ar(hinted)}</div>
   <ul>${err.slice(0,60).map(e=>`<li><span><b>${word(e)}</b><small>الآية ${ar(e.a)}: ${why[e.st](e)}${e.tj&&e.st!=='near'?'، وراجع '+e.tj.join('، '):''}</small></span><button data-play="${e.a}">اسمعها</button></li>`).join('')}</ul>
