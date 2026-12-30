@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حفظ وتسميع القرآن</title>
-<meta name="claude:search" content="تطبيق لحفظ القرآن الكريم وتسميعه: المصحف كاملًا بالرسم العثماني، تلاوة آية بآية بأصوات سبعة قراء منهم ثلاثة بالحدر مع التكرار ووقت للترديد، وإخفاء تدريجي للكلمات، وقائمة منسدلة بالسور، وتسميع صوتي بالميكروفون مع تصحيح الكلمات وتقرير بالأخطاء. ألوان مبهجة: أزرق وأصفر ومرجاني وبنفسجي. Quran memorization and recitation checker, hifz app, tasmee.">
+<meta name="claude:search" content="تطبيق لحفظ القرآن الكريم وتسميعه: المصحف كاملًا بالرسم العثماني، تلاوة آية بآية بأصوات ستة قراء منهم اثنان بالحدر مع التكرار ووقت للترديد، وإخفاء تدريجي للكلمات، وقائمة منسدلة بالسور، وتسميع صوتي بالميكروفون مع تصحيح الكلمات وتقرير بالأخطاء. ألوان مبهجة: أزرق وأصفر ومرجاني وبنفسجي. Quran memorization and recitation checker, hifz app, tasmee.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap">
 <style>
 /* أزرق مشرق وأصفر شمسي ومرجاني وبنفسجي على صفحة بيضاء، والأحمر للخطأ فقط */
@@ -58,7 +58,7 @@ header::before{content:"";position:absolute;inset:0 0 auto;height:36px;backgroun
 [aria-pressed=true]{background:var(--soft);border:2px solid var(--act);font-weight:600}
 .hide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 @media(max-width:460px){.recs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.recs.h{grid-template-columns:repeat(3,minmax(0,1fr))}
+.recs.h{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pick{display:grid;gap:4px;font-size:14px;color:var(--mut)}#surah{width:100%;min-height:54px;font-size:19px;font-weight:600;color:var(--ink);border:2px solid var(--act)}
 .row label{flex:1}.row label select{flex:1}
 #from,#to{padding-inline:8px}
@@ -5068,7 +5068,7 @@ onnxruntime-web/dist/ort.all.bundle.min.mjs:
 {
 const $=i=>document.getElementById(i), H=!!window.claude;
 const RECS=[['juh','عبد الله الجهني','Abdullaah_3awwaad_Al-Juhaynee_128kbps'],['min','محمد صديق المنشاوي','Minshawy_Murattal_128kbps'],['ban','محمود علي البنا','mahmoud_ali_al_banna_32kbps'],['jab','علي جابر','Ali_Jaber_64kbps'],['yas','ياسر سلامة','Yaser_Salamah_128kbps',1],
-  ['dib','أحمد ديبان','',1,'https://archive.org/download/Z02_20190528/'],['bas','عمرو البساطي','',1,'https://archive.org/download/amr-albassati-7edr/']];   // الأخيران: ملف واحد لكل سورة
+  ['bas','عمرو البساطي','',1,'https://archive.org/download/amr-albassati-7edr/']];   // الأخير: ملف واحد لكل سورة
 const HIDE=[[0,'كل الكلمات'],[30,'أخفِ القليل'],[60,'أخفِ الأكثر'],[100,'أخفِ الكل']];
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]), p3=n=>String(n).padStart(3,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
