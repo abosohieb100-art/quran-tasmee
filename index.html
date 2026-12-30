@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>حفظ وتسميع القرآن</title>
-<meta name="claude:search" content="تطبيق لحفظ القرآن الكريم وتسميعه: المصحف كاملًا بالرسم العثماني، تلاوة آية بآية بأصوات ثمانية قراء منهم أربعة بالحدر مع التكرار ووقت للترديد، وإخفاء تدريجي للكلمات، وقائمة منسدلة بالسور، وتسميع صوتي بالميكروفون مع تصحيح الكلمات وتقرير بالأخطاء. ألوان مبهجة: أزرق وأصفر ومرجاني وبنفسجي. Quran memorization and recitation checker, hifz app, tasmee.">
+<meta name="claude:search" content="تطبيق لحفظ القرآن الكريم وتسميعه: المصحف كاملًا بالرسم العثماني، تلاوة آية بآية بأصوات سبعة قراء منهم ثلاثة بالحدر مع التكرار ووقت للترديد، وإخفاء تدريجي للكلمات، وقائمة منسدلة بالسور، وتسميع صوتي بالميكروفون مع تصحيح الكلمات وتقرير بالأخطاء. ألوان مبهجة: أزرق وأصفر ومرجاني وبنفسجي. Quran memorization and recitation checker, hifz app, tasmee.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap">
 <style>
 /* أزرق مشرق وأصفر شمسي ومرجاني وبنفسجي على صفحة بيضاء، والأحمر للخطأ فقط */
@@ -58,6 +58,7 @@ header::before{content:"";position:absolute;inset:0 0 auto;height:36px;backgroun
 [aria-pressed=true]{background:var(--soft);border:2px solid var(--act);font-weight:600}
 .hide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 @media(max-width:460px){.recs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.recs.h{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pick{display:grid;gap:4px;font-size:14px;color:var(--mut)}#surah{width:100%;min-height:54px;font-size:19px;font-weight:600;color:var(--ink);border:2px solid var(--act)}
 .row label{flex:1}.row label select{flex:1}
 #from,#to{padding-inline:8px}
@@ -5066,8 +5067,8 @@ onnxruntime-web/dist/ort.all.bundle.min.mjs:
 <script>
 {
 const $=i=>document.getElementById(i), H=!!window.claude;
-const RECS=[['juh','عبد الله الجهني','Abdullaah_3awwaad_Al-Juhaynee_128kbps'],['min','محمد صديق المنشاوي','Minshawy_Murattal_128kbps'],['ban','محمود علي البنا','mahmoud_ali_al_banna_32kbps'],['jab','علي جابر','Ali_Jaber_64kbps'],['shu','سعود الشريم','Saood_ash-Shuraym_64kbps',1],['sud','عبد الرحمن السديس','Abdurrahmaan_As-Sudais_64kbps',1],
-  ['dib','أحمد ديبان','',1,'https://archive.org/download/Z02_20190528/'],['alw','ماهر علوان','',1,'https://archive.org/download/002_202fffffffffffffffffff10418fffff/']];   // الأخيران: ملف واحد لكل سورة;
+const RECS=[['juh','عبد الله الجهني','Abdullaah_3awwaad_Al-Juhaynee_128kbps'],['min','محمد صديق المنشاوي','Minshawy_Murattal_128kbps'],['ban','محمود علي البنا','mahmoud_ali_al_banna_32kbps'],['jab','علي جابر','Ali_Jaber_64kbps'],['yas','ياسر سلامة','Yaser_Salamah_128kbps',1],
+  ['dib','أحمد ديبان','',1,'https://archive.org/download/Z02_20190528/'],['bas','عمرو البساطي','',1,'https://archive.org/download/amr-albassati-7edr/']];   // الأخيران: ملف واحد لكل سورة
 const HIDE=[[0,'كل الكلمات'],[30,'أخفِ القليل'],[60,'أخفِ الأكثر'],[100,'أخفِ الكل']];
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]), p3=n=>String(n).padStart(3,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -5075,7 +5076,7 @@ let Q=[], S={s:114,f:1,t:6,rec:'min',mode:'learn',rep:'1',loop:'1',gap:'0',speed
 try{Object.assign(S,JSON.parse(localStorage.getItem('tasmi.v1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('tasmi.v1',JSON.stringify(S))}catch(e){}};
 const sur=()=>Q[S.s-1], rec=()=>RECS.find(r=>r[0]===S.rec)||RECS[1];
-const url=(s,a)=>`https://everyayah.com/data/${rec()[2]||'Saood_ash-Shuraym_64kbps'}/${p3(s)}${p3(a)}.mp3`; // آية مفردة لمن له سورة كاملة فقط: بصوت الشريم
+const url=(s,a)=>`https://everyayah.com/data/${rec()[2]||'Yaser_Salamah_128kbps'}/${p3(s)}${p3(a)}.mp3`; // آية مفردة لمن له سورة كاملة فقط: بصوت ياسر سلامة
 const mmss=t=>isFinite(t)?ar(Math.floor(t/60))+':'+ar(String(Math.floor(t%60)).padStart(2,'0')):'';
 const note=h=>{$('note').innerHTML=h||'';$('note').hidden=!h};
 
@@ -5279,7 +5280,7 @@ const au=$('au'),pre=new Audio();let P=null,timer=0;
 function play(a,one){ if(on)halt();clearTimeout(timer);note();
   const b=rec()[4];
   if(b&&!one){P={full:true,l:1,a:S.f};if(S.f>1||S.t<sur().a.length)note(`تلاوة ${rec()[1]} تُشغَّل للسورة كاملة. لسماع الآيات المحددة فقط اختر قارئًا آخر.`);return step()}
-  if(b)note(`تلاوة ${rec()[1]} متاحة للسورة كاملة فقط، فهذه الآية بصوت سعود الشريم.`);
+  if(b)note(`تلاوة ${rec()[1]} متاحة للسورة كاملة فقط، فهذه الآية بصوت ياسر سلامة.`);
   P={a,one,r:1,l:1,bas:!one&&a===1&&S.s!==1&&S.s!==9};step()}
 function step(){ if(!P)return;
   if(P.full){const me=P;au.src=rec()[4]+p3(S.s)+'.mp3';au.playbackRate=+S.speed;$('say').textContent='جارٍ التحميل…';au.play().catch(e=>{if(P===me&&e.name==='NotAllowedError')stop()});
@@ -5325,12 +5326,12 @@ function dock(){ $('seek').hidden=!P?.full; const t=S.mode==='test';$('dock').cl
 function mode(m){halt();stop();S.mode=m;save();$('tab-learn').setAttribute('aria-selected',m==='learn');$('tab-test').setAttribute('aria-selected',m==='test');
   $('learn').hidden=m==='test';$('test').hidden=m!=='test';$('result').hidden=true;note();page();dock()}
 function goTo(s,f,t){S.s=s;S.f=f||1;S.t=t||Q[s-1].a.length;save();mode(S.mode);scrollTo(0,0)}
-function chips(){ const g=h=>`<div class="recs">${RECS.filter(r=>!!r[3]===h).map(r=>`<button data-r="${r[0]}" aria-pressed="${r[0]===S.rec}">${r[1]}${r[4]?'<small>سورة كاملة</small>':''}</button>`).join('')}</div>`;
+function chips(){ const g=h=>`<div class="recs${h?' h':''}">${RECS.filter(r=>!!r[3]===h).map(r=>`<button data-r="${r[0]}" aria-pressed="${r[0]===S.rec}">${r[1]}${r[4]?'<small>سورة كاملة</small>':''}</button>`).join('')}</div>`;
   $('recs').innerHTML=`<p>تلاوة مرتلة</p>${g(false)}<p>تلاوة سريعة (حدر)</p>${g(true)}`;
   $('hide').innerHTML=HIDE.map(h=>`<button data-h="${h[0]}" aria-pressed="${h[0]==S.hide}">${h[1]}</button>`).join('')}
 function names(){ $('surah').innerHTML=Q.map(s=>{const k=Object.values(S.done[s.i]||{}).filter(Boolean).length;return`<option value="${s.i}">${ar(s.i)}. سورة ${s.n}${k?` (أتقنت ${ar(k)} من ${ar(s.a.length)})`:''}</option>`}).join('');$('surah').value=S.s}
 
-function boot(d){ Q=d; if(!Q[S.s-1])S.s=114; const L=sur().a.length; if(!(S.f>=1&&S.f<=L))S.f=1; if(!(S.t>=S.f&&S.t<=L))S.t=L;
+function boot(d){ Q=d; if(!RECS.some(r=>r[0]===S.rec))S.rec='min'; if(!Q[S.s-1])S.s=114; const L=sur().a.length; if(!(S.f>=1&&S.f<=L))S.f=1; if(!(S.t>=S.f&&S.t<=L))S.t=L;
   for(const k of['rep','loop','gap','speed']){$(k).value=S[k];$(k).onchange=()=>{S[k]=$(k).value;save();au.playbackRate=+S.speed}}
   if(H){$('engl').hidden=$('tjl').hidden=true}
   $('eng').value=S.eng;$('tj').value=S.tj;$('tjl').hidden=H||S.eng!=='til';
