@@ -89,7 +89,7 @@ details .row{padding-bottom:14px}
       <label for="speed">السرعة <select id="speed"><option value="0.75">أبطأ</option><option value="1">عادية</option><option value="1.25">أسرع</option></select></label>
     </div></details>
   </div>
-  <div id="test" hidden><div class="row"><label for="eng" id="engl">محرك السمع <select id="eng"><option value="til">متخصص في التلاوة</option><option value="small">Whisper قرآني كبير (٥٥٠ م.ب)</option><option value="w2v">Wav2Vec2 قرآني (٢٤٠ م.ب)</option><option value="base">ترتيل Whisper خفيف (٧٦ م.ب)</option><option value="web">محرك Chrome</option></select></label></div><div class="row" style="margin-top:8px"><label for="lvl">دقة التصحيح <select id="lvl"><option value="easy">متسامح</option><option value="mid">متوازن</option><option value="hard">صارم</option></select></label><label for="tj" id="tjl">فحص التجويد <select id="tj"><option value="0">لا</option><option value="1">نعم</option></select></label></div></div>
+  <div id="test" hidden><div class="row"><label for="eng" id="engl">محرك السمع <select id="eng"><option value="til">متخصص في التلاوة</option><option value="web">محرك Chrome</option></select></label></div><div class="row" style="margin-top:8px"><label for="lvl">دقة التصحيح <select id="lvl"><option value="easy">متسامح</option><option value="mid">متوازن</option><option value="hard">صارم</option></select></label><label for="tj" id="tjl">فحص التجويد <select id="tj"><option value="0">لا</option><option value="1">نعم</option></select></label></div></div>
   <button id="inst" hidden>ثبّت «احفظ» على هاتفك</button>
   <div id="note" role="status" hidden></div>
 </section>
@@ -5195,7 +5195,7 @@ function noMic(c){ $('say').textContent='';
     :c==='audio-capture'?'<b>لم يُعثر على ميكروفون.</b> تأكد أن تطبيقًا آخر لا يستخدمه ثم حاول من جديد.'
     :'<b>هذا المتصفح لا يدعم التعرّف على الصوت.</b> افتح الصفحة في Chrome.');
   scrollTo({top:0})}
-function halt(){on=false;run++;clearTimeout(endT);if(rc){rc.dead=true;shut(rc);rc=null;$('go').disabled=false}if(mic||ses){const m=mic,z=ses;mic=ses=null;if(m)m.stop().catch(()=>{});else z?.dispose()}wake?.release().catch(()=>{});wake=null;$('lev').hidden=true;try{sr?.stop()}catch(e){}sr=null;dock()}
+function halt(){on=false;run++;clearTimeout(endT);if(mic||ses){const m=mic,z=ses;mic=ses=null;if(m)m.stop().catch(()=>{});else z?.dispose()}wake?.release().catch(()=>{});wake=null;$('lev').hidden=true;try{sr?.stop()}catch(e){}sr=null;dock()}
 /* محرك Tilawa: نموذج صوتي مدرّب على التلاوة، يعمل داخل الهاتف ولا يرسل الصوت إلى أي مكان */
 let TW=null,twLoad=null,ses=null,mic=null,wake=null,endT=0,run=0;
 const special=()=>!H&&S.eng==='til';
@@ -5229,77 +5229,6 @@ function heard(ev){ if(ev.type==='position'){
   else if(ev.state==='uncertain'&&S.lvl==='hard'&&(!e.st||e.st==='ok'))put(e,'soft','');
   paint(null,Math.max(0,pos-1)) }
 let peak=-90,lowN=0;
-/* ثلاثة محركات قرآنية إضافية (Apache-2.0) تعمل داخل الجهاز عبر Transformers.js، وكلها تصحيح كلمات بلا تجويد */
-const LM={
-  small:{id:'adel203047/whisper-small-ar-quran-onnx',rev:'5a46413f22381cc5db51fdf1552d633cf60c7fe7',mb:550,sub:'',dtype:{encoder_model:'fp32',decoder_model_merged:'q8'},whisper:true},
-  w2v:{id:'mostafanewir70/quran-recitation-ctc-onnx',rev:'f90650aac5d9dcff15230a19998c0027f45b33f1',mb:241,sub:'onnx',dtype:'q4'},
-  base:{id:'yaltaieh/whisper-base-ar-quran-onnx',rev:'9a3926d3c686e1524d2da1f2556c10c96c0444a0',mb:76,sub:'onnx',dtype:'q8',whisper:true}};
-const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-const WORKER=`let asr,W;onmessage=async({data:d})=>{try{
-  if(d.load){const{pipeline}=await import(d.lib),m=d.load,got={};W=m.whisper;let last=0;
-    asr=await pipeline('automatic-speech-recognition',m.id,{revision:m.rev,dtype:m.dtype,subfolder:m.sub,device:'wasm',
-      progress_callback:p=>{if(p.status!=='progress'||!p.loaded)return;got[p.file]=p.loaded;const t=Date.now();if(t-last>200){last=t;postMessage({got:Object.values(got).reduce((a,b)=>a+b,0)})}}});
-    await asr(new Float32Array(16000),W?{language:'arabic',task:'transcribe',max_new_tokens:4}:{});
-    return postMessage({ready:true})}
-  const o=W?{language:'arabic',task:'transcribe',max_new_tokens:Math.min(220,Math.ceil(d.pcm.length/16000*14)+12)}:{};
-  const r=await asr(d.pcm,o);postMessage({n:d.n,text:r.text||''})
-}catch(e){postMessage({n:d.n,error:String(e&&e.message||e)})}}`;
-const local=()=>!H&&!!LM[S.eng];
-let LW=null,rc=null;         // المحرك المحمّل، وجلسة التسجيل الحالية
-function loadLocal(k){ if(LW?.k===k)return LW.p; LW?.w.terminate();
-  const m=LM[k],w=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})),{type:'module'}),me=LW={k,w,n:0,ok:false,wait:new Map()};
-  me.p=new Promise((yes,no)=>{
-    const die=x=>{no(Error(x));me.wait.forEach(f=>f(null));me.wait.clear();if(LW===me){LW=null;w.terminate()}};
-    w.onerror=e=>die(e.message||'worker');
-    w.onmessage=({data:d})=>{
-      if(d.got){if(LW===me&&!me.ok)$('say').textContent=`تنزيل المحرك: ${ar(Math.min(99,Math.round(d.got/m.mb/1e4)))}٪`}
-      else if(d.ready){me.ok=true;yes(me)}
-      else if(d.n!==undefined){const f=me.wait.get(d.n);me.wait.delete(d.n);if(d.error)console.error(d.error);f?.(d.error?null:d.text)}
-      else die(d.error)}});
-  w.postMessage({load:m,lib:LIB}); return me.p}
-const write=pcm=>{const L=LW;if(!L)return Promise.resolve(null);return new Promise(f=>{const n=++L.n;L.wait.set(n,f);L.w.postMessage({n,pcm},[pcm.buffer])})};
-/* النموذج قد يكرر كلمة أو عبارة بلا نهاية عند المقاطع القصيرة: يُبقى منها مرتان */
-function unloop(t){const o=[];for(const w of t){o.push(w);
-  for(let k=1;k<=4;k++){const n=o.length;if(n>=3*k&&o.slice(n-k).join(' ')===o.slice(n-2*k,n-k).join(' ')&&o.slice(n-k).join(' ')===o.slice(n-3*k,n-2*k).join(' ')){o.length=n-k;break}}}return o}
-const FR=320, SECS=16000/FR;  // إطار 20 مللي ثانية
-/* يقسم الصوت عند السكتات، أو عند أهدأ موضع إذا طال النفس، ثم يرسله للمحرك بالترتيب */
-function recorder(me){ let fr=[],db=[],voiced=0,quiet=0,floor=-60,chain=Promise.resolve(),busy=0;
-  const cut=n=>{const f=fr.splice(0,n);db.splice(0,n);const v=voiced;voiced=0;quiet=0;
-    if(v<8)return;                                        // أقل من 160 مللي ثانية كلام
-    const pcm=new Float32Array(f.length*FR);f.forEach((x,i)=>pcm.set(x,i*FR));busy++;
-    chain=chain.then(()=>write(pcm)).then(t=>{busy--;if(me.dead)return;
-      if(t===null){me.err=true;$('say').textContent='تعذّر سماع هذا المقطع، أعده.';return}
-      const w=unloop(toks(t));if(w.length)commit([w]);
-      if(on&&busy>1)$('say').textContent='المحرك يلحق بك… أكمل أو تمهّل قليلًا.'}).catch(console.error)};
-  me.push=x=>{ let e=0;for(let i=0;i<FR;i++)e+=x[i]*x[i];const d=10*Math.log10(e/FR+1e-10);level(d);
-    floor=d<floor?d*.3+floor*.7:Math.min(-38,floor+.02);
-    const talk=d>Math.max(-52,floor+10); fr.push(x);db.push(d);
-    if(talk){voiced++;quiet=0}else quiet++;
-    if(!voiced){if(fr.length>15){fr.shift();db.shift()}return}
-    if(quiet>=.6*SECS&&fr.length>=1.2*SECS)return cut(fr.length-10);
-    if(fr.length>=12*SECS){const a=db.length-4*SECS;let k=a;for(let i=a;i<db.length-10;i++)if(db[i]<db[k])k=i;
-      cut(k);voiced=db.filter(z=>z>Math.max(-52,floor+10)).length}};
-  me.end=()=>{cut(fr.length);return chain}}
-async function openMic(me){
-  me.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:true}});
-  const c=me.ctx=new AudioContext({sampleRate:16000});await c.resume();
-  await c.audioWorklet.addModule(URL.createObjectURL(new Blob([`registerProcessor('pcm',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(${FR});this.i=0}
-    process(a){const x=a[0][0];if(x)for(let j=0;j<x.length;j++){this.b[this.i++]=x[j];if(this.i===${FR}){this.port.postMessage(this.b);this.b=new Float32Array(${FR});this.i=0}}return true}})`],{type:'text/javascript'})));
-  const n=me.node=new AudioWorkletNode(c,'pcm',{numberOfOutputs:0});n.port.onmessage=e=>me.push?.(e.data);c.createMediaStreamSource(me.stream).connect(n)}
-const shut=me=>{if(!me)return;me.push=null;me.stream?.getTracks().forEach(t=>t.stop());me.ctx?.close().catch(()=>{});me.stream=me.ctx=null};
-async function startLocal(){ const k=S.eng,job=++run;
-  if(!(LW?.k===k&&LW.ok)){ $('go').disabled=true;$('say').textContent='تنزيل المحرك…';
-    try{for(let i=0;;i++)try{await loadLocal(k);break}catch(e){if(i>1||S.eng!==k||job!==run)throw e;console.warn(e);$('say').textContent='انقطع التنزيل، أحاول من جديد…';await new Promise(f=>setTimeout(f,1500))} // الملفات المكتملة محفوظة
-      if(S.eng===k)$('say').textContent='المحرك جاهز. اضغط «ابدأ التسميع الصوتي» واقرأ.'}
-    catch(e){console.error(e);if(S.eng===k){$('say').textContent='';note(`تعذّر تشغيل هذا المحرك. قد يكون الاتصال ضعيفًا أو ذاكرة الجهاز لا تكفيه. حاول من جديد، أو اختر «متخصص في التلاوة». <small dir="ltr">${esc(String(e.message||e).slice(0,140))}</small>`)}}
-    if(S.eng===k||!LM[S.eng])$('go').disabled=false;return dock() }
-  const me=rc={};on=true;fresh=pos>0;peak=-90;lowN=0;recorder(me);paint();dock();
-  try{await openMic(me)}catch(e){console.error(e);shut(me);if(job===run){halt();noMic(e.name==='NotAllowedError'?'not-allowed':'audio-capture')}return}
-  if(job!==run||!on)return shut(me);
-  $('say').textContent='أستمع إليك… يظهر التصحيح عند كل وقف';$('lev').hidden=false;
-  navigator.wakeLock?.request('screen').then(w=>{if(on)wake=w;else w.release()}).catch(()=>{})}
-async function endLocal(){ const me=rc;if(!me)return;on=false;$('go').disabled=true;$('say').textContent='أراجع التلاوة…';shut(me);
-  try{await me.end()}finally{$('go').disabled=false}}
 function level(db){ peak=Math.max(db,peak-.6); lowN=peak<-48?lowN+1:0; const l=$('lev');
   $('levb').style.transform=`scaleX(${Math.max(0,Math.min(1,(peak+65)/60)).toFixed(2)})`;
   const c=peak>-3?'hot':lowN>150?'low':''; if(l.className!==c){l.className=c;$('levt').textContent=c==='hot'?'أبعد الهاتف قليلًا':c==='low'?'ارفع صوتك أو قرّب الهاتف':'الصوت'} }
@@ -5321,11 +5250,9 @@ async function endSpecial(){ const m=mic;mic=null;on=false;clearTimeout(endT);$(
   try{await m?.stop()}catch(e){console.error(e)} $('go').disabled=false }
 function startTest(){stop();note();$('result').hidden=true;if(!E.length||pos>=E.length)build();
   if(special())return startSpecial();
-  if(local())return startLocal();
   if(!SR){noMic();return}
   on=true;fails=0;$('say').textContent='أستمع إليك… ابدأ التلاوة';paint();dock();try{listen()}catch(e){halt()}}
 async function finish(){ if(special()&&on){await endSpecial();ses=null}
-  if(rc&&on){const me=rc;if(pos<E.length){const j=run;await endLocal();if(j!==run)return}me.dead=true}
   const z=sr;if(on&&z?.flush){on=false;const n=pos;z.flush();if(pos>=E.length&&n<pos&&!$('result').hidden)return}halt();const R=E.slice(0,pos);if(!R.length){paint();$('say').textContent='لم يُسمع شيء بعد.';return}
   const c=k=>R.filter(e=>e.st===k).length,err=R.filter(e=>['bad','miss','near','soft'].includes(e.st)),good=c('ok')+c('fix'), hinted=R.filter(e=>e.saw).length;
   const by={};R.forEach(e=>(by[e.a]=by[e.a]||[]).push(e));const d=S.done[S.s]=S.done[S.s]||{};
@@ -5393,7 +5320,7 @@ function page(){ const s=sur();$('name').textContent='سورة '+s.n;$('meta').t
   let h=S.f===1&&S.s!==1&&S.s!==9?`<p id="bas">${Q[0].a[0][0]}</p>`:'';
   let n=0;h+='<div class="part">';
   for(let a=S.f;a<=S.t;a++){if(n>110){h+='</div><div class="part">';n=0}n+=s.a[a-1][1].split(' ').length;h+=`<span class="v" id="v${a}">${s.a[a-1][0].split(' ').map((w,i)=>`<span class="w" id="w${a}-${i}">${w}</span>`).join(' ')} <span class="n" role="button" tabindex="0" data-a="${a}" aria-label="تشغيل الآية ${a}">\u06dd${ar(a)}</span></span> `}h+='</div>';
-  $('page').innerHTML=h+'<p class="src">النص برواية حفص عن عاصم بخط أميري قرآن، من بيانات خالد حسني وTanzil. التلاوات من everyayah.com وarchive.org. محرك السمع المتخصص: Tilawa، برخصة MIT. المحركات الإضافية برخصة Apache-2.0: whisper-small-ar-quran (deepdml وadel203047)، وwav2vec2-arabic-quran (rabah2026)، وwhisper-base-ar-quran (Tarteel AI). ملاحظات التجويد آلية وقد تخطئ، فاعرض حفظك على شيخ متقن. <a href="privacy.html">سياسة الخصوصية</a></p>';
+  $('page').innerHTML=h+'<p class="src">النص برواية حفص عن عاصم بخط أميري قرآن، من بيانات خالد حسني وTanzil. التلاوات من everyayah.com وarchive.org. محرك السمع المتخصص: Tilawa، برخصة MIT. ملاحظات التجويد آلية وقد تخطئ، فاعرض حفظك على شيخ متقن. <a href="privacy.html">سياسة الخصوصية</a></p>';
   build();if(S.mode==='test')paint();else veil();marks()}
 const RL={2:'مد منفصل',3:'مد متصل',4:'مد لازم (٦ حركات)',5:'مد عارض للسكون عند الوقف',6:'مد لين عند الوقف',7:'مد متصل موقوف عليه',g:'غنة بمقدار حركتين',i:'إخفاء أو إقلاب مع الغنة',q:'قلقلة صغرى',Q:'قلقلة كبرى عند الوقف'};
 const ruleOf=(a,i)=>(sur().a[a-1][2]||'').split(' ')[i]||'-';
@@ -5415,8 +5342,9 @@ function names(){ $('surah').innerHTML=Q.map(s=>{const k=Object.values(S.done[s.
 function boot(d){ Q=d; if(!RECS.some(r=>r[0]===S.rec))S.rec='min'; if(!Q[S.s-1])S.s=114; const L=sur().a.length; if(!(S.f>=1&&S.f<=L))S.f=1; if(!(S.t>=S.f&&S.t<=L))S.t=L;
   for(const k of['rep','loop','gap','speed']){$(k).value=S[k];$(k).onchange=()=>{S[k]=$(k).value;save();au.playbackRate=+S.speed}}
   if(H){$('engl').hidden=$('tjl').hidden=true}
-  if(![...$('eng').options].some(o=>o.value===S.eng))S.eng='til';$('eng').value=S.eng;$('tj').value=S.tj;$('tjl').hidden=H||S.eng!=='til';
-  $('eng').onchange=()=>{S.eng=$('eng').value;if(LW&&LW.k!==S.eng){LW.w.terminate();LW.wait.forEach(f=>f(null));LW=null}$('go').disabled=false;$('tjl').hidden=S.eng!=='til';save();reset();dock();if(LM[S.eng])note(`يُنزَّل هذا المحرك مرة واحدة (نحو ${ar(LM[S.eng].mb)} ميغابايت)، فالأفضل عبر Wi-Fi. صوتك يُعالج داخل جهازك، ويصحح الكلمات دون التجويد.${S.eng==='small'?' وهو ثقيل، ويناسب الكمبيوتر والهواتف القوية.':''}`)};$('tj').onchange=()=>{S.tj=$('tj').value;save()};
+  if(!['til','web'].includes(S.eng)){S.eng='til';save()} globalThis.caches?.delete('transformers-cache').catch(()=>{}); // تنظيف محركات أزيلت
+  $('eng').value=S.eng;$('tj').value=S.tj;$('tjl').hidden=H||S.eng!=='til';
+  $('eng').onchange=()=>{S.eng=$('eng').value;$('tjl').hidden=S.eng!=='til';save();reset();dock()};$('tj').onchange=()=>{S.tj=$('tj').value;save()};
   $('rules').setAttribute('aria-pressed',!!S.rules);$('rules').onclick=()=>{S.rules=!S.rules;save();$('rules').setAttribute('aria-pressed',S.rules);veil();$('say').textContent=S.rules?'اضغط أي كلمة تحتها خط لمعرفة حكمها: الأزرق مد، الذهبي غنة، الأحمر قلقلة.':''};
   $('lvl').value=S.lvl;$('lvl').onchange=()=>{S.lvl=$('lvl').value;save()};
   chips();$('go').disabled=false;mode(S.mode==='test'?'test':'learn');
