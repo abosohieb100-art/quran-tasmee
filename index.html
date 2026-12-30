@@ -97,9 +97,9 @@ details .row{padding-bottom:14px}
 #result li small{display:block;font-size:14px;color:var(--mut)}
 #page{font:400 clamp(25px,6.4vw,34px)/2.35 "Amiri Quran",serif;text-align:justify;text-align-last:center;padding:4px 0 300px}
 #bas{text-align:center;margin:0}
-.v{border-radius:8px}
+.v{border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}.v:active{background:var(--soft)}
 .v.on{background:var(--soft)}
-.n{color:var(--gold);cursor:pointer;white-space:nowrap}
+.n{color:var(--gold);cursor:pointer;font-size:1.12em;padding:0 3px;white-space:nowrap}
 .n.good{color:var(--act)}
 .w{border-radius:6px}
 .w.x{color:transparent;box-shadow:inset 0 -2px var(--line);cursor:pointer}
@@ -5321,6 +5321,7 @@ function veil(){document.querySelectorAll('.w').forEach(w=>{const[a,i]=w.id.slic
 const tcls=c=>/[qQ]/.test(c)?' tq':/[gi]/.test(c)?' tn':/[2-7]/.test(c)?' t2':'';
 function marks(){const d=S.done[S.s]||{};document.querySelectorAll('.n').forEach(n=>n.classList.toggle('good',d[n.dataset.a]===1))}
 function dock(){ $('seek').hidden=!P?.full; const t=S.mode==='test';$('dock').classList.toggle('live',on);
+  if(!t&&!P&&!$('say').textContent)$('say').textContent='اضغط أي آية أو رقمها لسماعها، واضغطها مرة ثانية للإيقاف.';
   $('go').textContent=t?(on?'إنهاء والتصحيح':pos&&pos<E.length?'أكمل التسميع الصوتي':'ابدأ التسميع الصوتي'):(P?'إيقاف':'تشغيل');
   $('hints').hidden=!t||pos>=E.length;$('b3').hidden=!t||on||!pos;$('b3').textContent='من جديد'}
 function mode(m){halt();stop();S.mode=m;save();$('tab-learn').setAttribute('aria-selected',m==='learn');$('tab-test').setAttribute('aria-selected',m==='test');
@@ -5348,9 +5349,13 @@ function boot(d){ Q=d; if(!RECS.some(r=>r[0]===S.rec))S.rec='min'; if(!Q[S.s-1])
   $('go').onclick=()=>{if(S.mode==='test')on?finish():startTest();else P?stop():play(S.f)};
   $('hints').onclick=e=>{const{k,c}=e.target.dataset;if(c){S.hs=c;save();scope()}if(k)hint(k)};scope();
   $('b3').onclick=()=>{reset();dock()};
-  $('page').onclick=e=>{const n=e.target.closest('.n');if(n)return S.mode==='learn'&&!rec()[4]?play(+n.dataset.a):play(+n.dataset.a,true);
-    if(S.mode==='learn'&&e.target.matches('.t2,.tn,.tq')){const[a,i]=e.target.id.slice(1).split('-').map(Number);$('say').textContent=`${e.target.textContent}: ${[...ruleOf(a,i)].map(c=>RL[c]).join('، ')}`;return}
-    if(S.mode==='learn'&&e.target.matches('.w.x')){const w=e.target;w.classList.add('peek');setTimeout(()=>w.classList.remove('peek'),1800)}};
+  $('page').onclick=e=>{ const v=e.target.closest('.v'); if(!v||String(getSelection()))return;
+    const num=e.target.closest('.n'), a=+v.id.slice(1), learn=S.mode==='learn';
+    if(!num&&learn&&e.target.matches('.t2,.tn,.tq')){const[y,i]=e.target.id.slice(1).split('-').map(Number);$('say').textContent=`${e.target.textContent}: ${[...ruleOf(y,i)].map(c=>RL[c]).join('، ')}`;return}
+    if(!num&&learn&&e.target.matches('.w.x')){const w=e.target;w.classList.add('peek');setTimeout(()=>w.classList.remove('peek'),1800);return}
+    if(on&&!num)return;                                   // لا تقطع التسميع بلمسة عابرة
+    if(P&&!P.full&&!P.bas&&P.a===a)return stop();         // ضغطة ثانية على الآية نفسها توقفها
+    play(a,!learn||!!rec()[4]) };
   $('page').onkeydown=e=>{if(e.target.matches('.n')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click()}};
   $('surah').onchange=()=>goTo(+$('surah').value)}
 const D=$('data');
