@@ -89,7 +89,7 @@ details .row{padding-bottom:14px}
       <label for="speed">السرعة <select id="speed"><option value="0.75">أبطأ</option><option value="1">عادية</option><option value="1.25">أسرع</option></select></label>
     </div></details>
   </div>
-  <div id="test" hidden><div class="row"><label for="eng" id="engl">محرك السمع <select id="eng"><option value="til">متخصص في التلاوة</option><option value="small">Whisper قرآني كبير (٥٥٠ م.ب)</option><option value="w2v">Wav2Vec2 قرآني (٢٤٠ م.ب)</option><option value="base">ترتيل Whisper خفيف (٧٦ م.ب)</option><option value="web">محرك Chrome</option></select></label></div><div class="row" style="margin-top:8px"><label for="lvl">دقة التصحيح <select id="lvl"><option value="easy">متسامح</option><option value="mid">متوازن</option><option value="hard">صارم</option></select></label><label for="tj" id="tjl">فحص التجويد <select id="tj"><option value="0">لا</option><option value="1">نعم</option></select></label></div></div>
+  <div id="test" hidden><div class="row"><label for="eng" id="engl">محرك السمع <select id="eng"><option value="til">متخصص في التلاوة</option><option value="small">Whisper قرآني كبير (٥٥٠ م.ب)</option><option value="w2v">Wav2Vec2 قرآني (٢٤٠ م.ب)</option><option value="base">ترتيل Whisper خفيف (٧٢ م.ب)</option><option value="web">محرك Chrome</option></select></label></div><div class="row" style="margin-top:8px"><label for="lvl">دقة التصحيح <select id="lvl"><option value="easy">متسامح</option><option value="mid">متوازن</option><option value="hard">صارم</option></select></label><label for="tj" id="tjl">فحص التجويد <select id="tj"><option value="0">لا</option><option value="1">نعم</option></select></label></div></div>
   <button id="inst" hidden>ثبّت «احفظ» على هاتفك</button>
   <div id="note" role="status" hidden></div>
 </section>
@@ -5233,7 +5233,7 @@ let peak=-90,lowN=0;
 const LM={
   small:{id:'adel203047/whisper-small-ar-quran-onnx',rev:'5a46413f22381cc5db51fdf1552d633cf60c7fe7',mb:550,sub:'',dtype:{encoder_model:'fp32',decoder_model_merged:'q8'},whisper:true},
   w2v:{id:'mostafanewir70/quran-recitation-ctc-onnx',rev:'f90650aac5d9dcff15230a19998c0027f45b33f1',mb:241,sub:'onnx',dtype:'q4'},
-  base:{id:'yaltaieh/whisper-base-ar-quran-onnx',rev:'9a3926d3c686e1524d2da1f2556c10c96c0444a0',mb:76,sub:'onnx',dtype:'q8',whisper:true}};
+  base:{id:'yaltaieh/whisper-base-ar-quran-onnx',rev:'9a3926d3c686e1524d2da1f2556c10c96c0444a0',mb:72,sub:'onnx',dtype:{encoder_model:'q4',decoder_model_merged:'q8'},whisper:true}};
 const LIB='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 const WORKER=`let asr,W;onmessage=async({data:d})=>{try{
   if(d.load){const{pipeline}=await import(d.lib),m=d.load,got={};W=m.whisper;let last=0;
@@ -5290,7 +5290,7 @@ const shut=me=>{if(!me)return;me.push=null;me.stream?.getTracks().forEach(t=>t.s
 async function startLocal(){ const k=S.eng,job=++run;
   if(!(LW?.k===k&&LW.ok)){ $('go').disabled=true;$('say').textContent='تنزيل المحرك…';
     try{await loadLocal(k);if(S.eng===k)$('say').textContent='المحرك جاهز. اضغط «ابدأ التسميع الصوتي» واقرأ.'}
-    catch(e){console.error(e);if(S.eng===k){$('say').textContent='';note('تعذّر تشغيل هذا المحرك. قد يكون الاتصال ضعيفًا أو ذاكرة الهاتف لا تكفيه. جرّب «ترتيل Whisper خفيف» أو «متخصص في التلاوة».')}}
+    catch(e){console.error(e);if(S.eng===k){$('say').textContent='';note(`تعذّر تشغيل هذا المحرك. قد يكون الاتصال ضعيفًا أو ذاكرة الجهاز لا تكفيه. حاول من جديد، أو اختر «متخصص في التلاوة». <small dir="ltr">${esc(String(e.message||e).slice(0,140))}</small>`)}}
     if(S.eng===k||!LM[S.eng])$('go').disabled=false;return dock() }
   const me=rc={};on=true;fresh=pos>0;peak=-90;lowN=0;recorder(me);paint();dock();
   try{await openMic(me)}catch(e){console.error(e);shut(me);if(job===run){halt();noMic(e.name==='NotAllowedError'?'not-allowed':'audio-capture')}return}
