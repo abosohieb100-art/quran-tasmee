@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>حفظ وتسميع القرآن</title>
+<title>احفظ - حفظ وتسميع القرآن</title>
+<meta name="theme-color" content="#1b5fd0">
+<meta name="description" content="حفظ القرآن الكريم وتسميعه بصوتك مع التصحيح والتلميح، وتلاوات آية بآية.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="تطبيق لحفظ القرآن الكريم وتسميعه: المصحف كاملًا بالرسم العثماني، تلاوة آية بآية بأصوات ستة قراء منهم اثنان بالحدر مع التكرار ووقت للترديد، وإخفاء تدريجي للكلمات، وقائمة منسدلة بالسور، وتسميع صوتي بالميكروفون مع تصحيح الكلمات وتقرير بالأخطاء. ألوان مبهجة: أزرق وأصفر ومرجاني وبنفسجي. Quran memorization and recitation checker, hifz app, tasmee.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap">
 <style>
@@ -64,6 +69,7 @@ header::before{content:"";position:absolute;inset:0 0 auto;height:36px;backgroun
 #from,#to{padding-inline:8px}
 details{border:1px solid var(--line);border-radius:10px;padding:0 14px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 details .row{padding-bottom:14px}
+#inst{background:var(--ambbg);border-color:light-dark(#eebf33,#8d7526);font-weight:600}
 #note{background:var(--soft);border-radius:10px;padding:12px 14px}
 #note a{color:var(--act);font-weight:600}
 </style>
@@ -84,6 +90,7 @@ details .row{padding-bottom:14px}
     </div></details>
   </div>
   <div id="test" hidden><div class="row"><label for="eng" id="engl">محرك السمع <select id="eng"><option value="til">متخصص في التلاوة</option><option value="web">محرك Chrome</option></select></label></div><div class="row" style="margin-top:8px"><label for="lvl">دقة التصحيح <select id="lvl"><option value="easy">متسامح</option><option value="mid">متوازن</option><option value="hard">صارم</option></select></label><label for="tj" id="tjl">فحص التجويد <select id="tj"><option value="0">لا</option><option value="1">نعم</option></select></label></div></div>
+  <button id="inst" hidden>ثبّت «احفظ» على هاتفك</button>
   <div id="note" role="status" hidden></div>
 </section>
 
@@ -5313,7 +5320,7 @@ function page(){ const s=sur();$('name').textContent='سورة '+s.n;$('meta').t
   let h=S.f===1&&S.s!==1&&S.s!==9?`<p id="bas">${Q[0].a[0][0]}</p>`:'';
   let n=0;h+='<div class="part">';
   for(let a=S.f;a<=S.t;a++){if(n>110){h+='</div><div class="part">';n=0}n+=s.a[a-1][1].split(' ').length;h+=`<span class="v" id="v${a}">${s.a[a-1][0].split(' ').map((w,i)=>`<span class="w" id="w${a}-${i}">${w}</span>`).join(' ')} <span class="n" role="button" tabindex="0" data-a="${a}" aria-label="تشغيل الآية ${a}">\u06dd${ar(a)}</span></span> `}h+='</div>';
-  $('page').innerHTML=h+'<p class="src">النص برواية حفص عن عاصم بخط أميري قرآن، من بيانات خالد حسني وTanzil. التلاوات من everyayah.com وarchive.org. محرك السمع المتخصص: Tilawa، برخصة MIT. ملاحظات التجويد آلية وقد تخطئ، فاعرض حفظك على شيخ متقن.</p>';
+  $('page').innerHTML=h+'<p class="src">النص برواية حفص عن عاصم بخط أميري قرآن، من بيانات خالد حسني وTanzil. التلاوات من everyayah.com وarchive.org. محرك السمع المتخصص: Tilawa، برخصة MIT. ملاحظات التجويد آلية وقد تخطئ، فاعرض حفظك على شيخ متقن. <a href="privacy.html">سياسة الخصوصية</a></p>';
   build();if(S.mode==='test')paint();else veil();marks()}
 const RL={2:'مد منفصل',3:'مد متصل',4:'مد لازم (٦ حركات)',5:'مد عارض للسكون عند الوقف',6:'مد لين عند الوقف',7:'مد متصل موقوف عليه',g:'غنة بمقدار حركتين',i:'إخفاء أو إقلاب مع الغنة',q:'قلقلة صغرى',Q:'قلقلة كبرى عند الوقف'};
 const ruleOf=(a,i)=>(sur().a[a-1][2]||'').split(' ')[i]||'-';
@@ -5358,6 +5365,11 @@ function boot(d){ Q=d; if(!RECS.some(r=>r[0]===S.rec))S.rec='min'; if(!Q[S.s-1])
     play(a,!learn||!!rec()[4]) };
   $('page').onkeydown=e=>{if(e.target.matches('.n')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click()}};
   $('surah').onchange=()=>goTo(+$('surah').value)}
+let ask=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});
+addEventListener('appinstalled',()=>{$('inst').hidden=true});
+$('inst').onclick=async()=>{if(!ask)return;const a=ask;ask=null;$('inst').hidden=true;a.prompt();await a.userChoice};
+if(!H&&/^(https:|http:\/\/localhost)/.test(location.href))navigator.serviceWorker?.register('sw.js').catch(()=>{});
 const D=$('data');
 if(D)boot(JSON.parse(D.textContent));
 else fetch('quran.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(boot).catch(()=>{$('meta').textContent='تعذّر تحميل المصحف. أعد فتح الصفحة.'});

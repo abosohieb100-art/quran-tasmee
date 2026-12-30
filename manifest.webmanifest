@@ -1,0 +1,24 @@
+{
+  "id": "/quran-tasmee/",
+  "name": "احفظ - حفظ وتسميع القرآن",
+  "short_name": "احفظ",
+  "description": "حفظ القرآن الكريم وتسميعه: تلاوات آية بآية، وتكرار، وتلميح، وتسميع بصوتك مع التصحيح.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/quran-tasmee/",
+  "scope": "/quran-tasmee/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b5fd0",
+  "theme_color": "#1b5fd0",
+  "categories": ["education", "books"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "shot-1.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "استمع واحفظ" },
+    { "src": "shot-2.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "سمّع بصوتك مع التلميح" }
+  ]
+}
